@@ -25,7 +25,7 @@ function is_secure():bool {
         || $_SERVER['SERVER_PORT'] == 443;
 }
 function resolve_request_origin(?string $from = null): ?string {
-    $raw = $from ?? $_SERVER['HTTP_ORIGIN'] ?? $_SERVER['HTTP_REFERER'] ?? null;
+    $raw = $from ?? $_SERVER['HTTP_ORIGIN'] ?? $_SERVER['HTTP_REFERER'] ?? getHeader('x-capacitor-origin') ?? null;
     if (!$raw) {
         return null;
     }
