@@ -16,7 +16,7 @@ use Validation\Exceptions\NoValue;
  * @return bool 
  */
 function is_secure():bool {
-    if(!isset($_SERVER['HTTP_REFERER']) && !isset($_SERVER['HTTP_ORIGIN'])) return __APP_SETTINGS__['session_secure_status'];
+    if(!isset($_SERVER['HTTP_ORIGIN']) && !isset($_SERVER['HTTP_REFERER'])) return __APP_SETTINGS__['session_secure_status'];
     $origin = preg_match('/^https/',$_SERVER['HTTP_ORIGIN'] ?? "");
     $referer = preg_match('/^https/',$_SERVER['HTTP_REFERRER'] ?? "");
     if(isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === "https") return true;
@@ -24,27 +24,48 @@ function is_secure():bool {
     return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
         || $_SERVER['SERVER_PORT'] == 443;
 }
-
-function is_trusted_host(array $hosts = [], ?string $from = null):bool {
-    $from = $from ?? $_SERVER['HTTP_REFERER'];
-    $hosts = [...__APP_SETTINGS__['API_CORS_allowed_origins'], ...$hosts];
-    $url = parse_url($from, PHP_URL_HOST);
-    $port = parse_url($from, PHP_URL_PORT);
-    if($port) {
-        return in_array("$url:$port", $hosts);
+function resolve_request_origin(?string $from = null): ?string {
+    $raw = $from ?? $_SERVER['HTTP_ORIGIN'] ?? $_SERVER['HTTP_REFERER'] ?? null;
+    if (!$raw) {
+        return null;
     }
-    return in_array($url, $hosts);
+
+    $parsed = parse_url($raw);
+    if (empty($parsed['scheme']) || empty($parsed['host'])) {
+        return null;
+    }
+
+    $origin = "{$parsed['scheme']}://{$parsed['host']}";
+    if (!empty($parsed['port'])) {
+        $origin .= ":{$parsed['port']}";
+    }
+
+    return $origin;
 }
 
-function send_access_control_allow_origin_header(array $hosts, ?string $from = null) {
-    $is_trusted = is_trusted_host($hosts, $from);
-    if($is_trusted) {
-        $parsed = parse_url($_SERVER['HTTP_REFERER']);
-        $url = "$parsed[scheme]://$parsed[host]";
-        if($parsed['port']) $url .= ":$parsed[port]";
-        header("Access-Control-Allow-Origin: $url");
+function is_trusted_host(array $hosts = [], ?string $from = null): bool {
+    $origin = resolve_request_origin($from);
+    if (!$origin) {
+        return false;
     }
-    return $is_trusted;
+
+    $allowed = [...__APP_SETTINGS__['API_CORS_allowed_origins'], ...$hosts];
+    $parsed = parse_url($origin);
+    $hostWithPort = $parsed['host'] . (!empty($parsed['port']) ? ":{$parsed['port']}" : '');
+
+    // Match either full origin ("https://localhost") or bare hostname ("localhost")
+    return in_array($origin, $allowed, true) || in_array($hostWithPort, $allowed, true);
+}
+
+function send_access_control_allow_origin_header(array $trusts_hosts, ?string $from = null): bool {
+    $origin = resolve_request_origin($from);
+    if (!$origin || !is_trusted_host($trusts_hosts, $origin)) {
+        return false;
+    }
+
+    header("Access-Control-Allow-Origin: $origin");
+    header('Vary: Origin');
+    return true;
 }
 
 function send_cache_control_expires_at_future_date(DateTime $sharedFutureDate, int $browserAge = 0): void {
