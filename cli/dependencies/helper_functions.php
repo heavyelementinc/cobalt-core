@@ -255,17 +255,18 @@ function image_average_color($path_to_image_file, $null_on_failure = true) {
 }
 
 function enumerate_valid_commands():array {
-    $extMan = null;
-    $commands = hydrate_command_paths(__CLI_ROOT__ . "/commands/");
+    return [];
+    // $extMan = null;
+    // $commands = hydrate_command_paths(__CLI_ROOT__ . "/commands/");
 
-    if(defined("__APP_ROOT__")) {
-        $commands = array_merge($commands, hydrate_command_paths(__APP_ROOT__ . "/cli/commands/"));
-        $extMan = extensions();
-    }
+    // if(defined("__APP_ROOT__")) {
+    //     $commands = array_merge($commands, hydrate_command_paths(__APP_ROOT__ . "/cli/commands/"));
+    //     $extMan = extensions();
+    // }
 
-    if($extMan) $extMan::invoke("register_cli_commands",$commands);
+    // if($extMan) $extMan::invoke("register_cli_commands",$commands);
 
-    return $commands;
+    // return $commands;
 }
 
 function hydrate_command_paths($scandir):array {

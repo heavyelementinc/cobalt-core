@@ -186,6 +186,7 @@ class Route {
             // Directory stuff
             'anchor' => $options['anchor'] ?? [], // Keys: 'label', 'href', 'attributes'
             'navigation' => $options['navigation'] ?? [], // INDEXED array
+            'submenu_group' => $options['submenu_group'] ?? [],
 
             // Header stuff -- May contain keys: 'label', 'href', 'attributes'
             'header_nav' => $options['header_nav'] ?? null,

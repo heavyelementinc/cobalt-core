@@ -57,13 +57,14 @@ function is_trusted_host(array $hosts = [], ?string $from = null): bool {
     return in_array($origin, $allowed, true) || in_array($hostWithPort, $allowed, true);
 }
 
-function send_access_control_allow_origin_header(array $trusts_hosts, ?string $from = null): bool {
+function send_access_control_allow_origin_header(array $trusts_hosts, ?string $from = null, bool $credentialed = false): bool {
     $origin = resolve_request_origin($from);
     if (!$origin || !is_trusted_host($trusts_hosts, $origin)) {
         return false;
     }
 
     header("Access-Control-Allow-Origin: $origin");
+    if($credentialed) header("Access-Control-Allow-Credentials: true");
     header('Vary: Origin');
     return true;
 }

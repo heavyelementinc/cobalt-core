@@ -127,6 +127,9 @@ try {
             session_name(Session::SESSION_COOKIE_KEY);
             $cobalt_session_started = session_start([
                 'cookie_lifetime' => app('Auth_session_days_until_expiration') * 24 * 60 * 60,
+                'cookie_secure' => true,
+                'cookie_httponly' => true,
+                'cookie_samesite' => 'None',
             ]);
         }
     }

@@ -85,7 +85,15 @@ if(config() !== $CONFIG) kill("Something went wrong with the bootstrap process")
 // Sanity check functions must return TRUE if valid and FALSE if invalid
 $sanity_check = [
     'db_driver'       => fn ($val) => $val === "MongoDB",
-    'db_addr'         => fn ($val) => is_string($val),
+    'db_addr'         => function (&$val) {
+        if(!is_string($val)) return false;
+        if(str_contains($val, ":")) {
+            trigger_error("`db_addr` must not specify a port. Use `db_port` instead.", E_USER_DEPRECATED);
+            $val = explode(":", $val)[0];
+            if(!$val) return false;
+        }
+        return true;
+    },
     'db_port'         => false,
     'database'        => fn ($val) => !empty($val),
     'db_usr'          => false,
