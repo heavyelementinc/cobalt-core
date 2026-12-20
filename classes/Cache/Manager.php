@@ -18,7 +18,7 @@ use Exception;
 
 class Manager {
 
-    private $cache_dir = __APP_ROOT__ . "/cache/" . __COBALT_VERSION . "/" . __APP_SETTINGS__['version'];
+    public $cache_dir = __APP_ROOT__ . "/cache/" . __COBALT_VERSION . "/" . __APP_SETTINGS__['version'];
 
     public $reference;
     public $file_path;

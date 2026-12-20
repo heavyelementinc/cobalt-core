@@ -96,6 +96,9 @@ class InputArray extends AutoCompleteInterface {
     }
 
     get options() {
+        if(this.hasAttribute('list')) {
+            return document.querySelectorAll(`datalist#${this.getAttribute('list')} option`);
+        }
         if(this.hasAttribute("datalist")) {
             return document.querySelector(`datalist#${this.getAttribute('datalist')}`).children;
         }

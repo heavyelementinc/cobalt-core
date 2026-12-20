@@ -2,9 +2,11 @@
 
 namespace cobalt\DataModel\Types\Composite;
 
+use Cobalt\DataModel\Attributes\JSPrototype;
 use Cobalt\DataModel\Types\StringType;
 use Override;
 
+#[JSPrototype("string")]
 class UrlType extends StringType {
     #[Override]
     function filter(mixed $toValidate, mixed $raw): mixed {

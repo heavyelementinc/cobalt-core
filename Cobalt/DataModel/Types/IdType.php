@@ -2,12 +2,23 @@
 
 namespace Cobalt\DataModel\Types;
 
+use Cobalt\DataModel\Attributes\JSPrototype;
 use Exception;
 use MongoDB\BSON\ObjectId;
 use Override;
 use Throwable;
 
 class IdType extends Generic {
+    #[Override]
+    public function getJSPropertyDetails(): array {
+        return [
+            'jsdoc' => 'string',
+            'error' => json_encode('Expected an ID string', JSON_THROW_ON_ERROR),
+            'validation' => 'typeof __VALUE__ === "string" || (__VALUE__ !== null && typeof __VALUE__ === "object" && typeof __VALUE__.toString === "function")',
+            'hydration' => 'String(__VALUE__)',
+        ];
+    }
+
     #[Override]
     public function serialize(int $mode = self::SERIALIZE_MODE_ALL_FIELDS) {
         return $this->value;

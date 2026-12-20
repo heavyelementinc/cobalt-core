@@ -25,7 +25,20 @@ use Handlers\ApiHandler;
  *   clear - [true] (@form only) - Clears the form that initiated this request
  * 
  * @param string $query 
- * @param array $value 
+ * @param array{value?:mixed,
+ *  dispatchEvent?:array<string,array>,
+ *  innerHTML?:string,
+ *  outerHTML:string,
+ *  invalid?:string,
+ *  delete?:true,
+ *  remove?:true|string,
+ *  message?:string,
+ *  validationissue?:string,
+ *  src?:string,
+ *  attribute?:string,
+ *  attributes?:array<string,string>,
+ *  style?:array,
+ *  clear:true} $value
  * @return void 
  */
 function update(string $query, array $value) {

@@ -11,7 +11,7 @@ use Validation\Exceptions\ValidationIssue;
  * @package Cobalt\Model\Types
  */
 class StringType extends MixedType {
-
+    
     function filter($value) {
         $value = parent::filter($value);
         $this->character_limit($value);

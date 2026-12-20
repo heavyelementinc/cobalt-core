@@ -3,14 +3,26 @@
 namespace Cobalt\DataModel\Types;
 
 use Cobalt\DataModel\Attributes\PrototypeMethod;
+use Cobalt\DataModel\Attributes\JSPrototype;
 use Cobalt\DataModel\Classes\Undefined;
 use Cobalt\DataModel\Directives\Filters\Max;
 use Cobalt\DataModel\Directives\Filters\Min;
 use Cobalt\DataModel\Filters\FilterIssue;
+use Cobalt\HTML\Field;
 use Override;
 use TypeError;
 
 class NumberType extends Generic {
+    #[Override]
+    public function getJSPropertyDetails(): array {
+        return [
+            'jsdoc' => 'number',
+            'error' => json_encode('Expected a finite number', JSON_THROW_ON_ERROR),
+            'validation' => 'typeof __VALUE__ === "number" && Number.isFinite(__VALUE__)',
+            'hydration' => '__VALUE__',
+        ];
+    }
+
     #[Override]
     public function filter(mixed $toValidate, mixed $raw): mixed {
         if(!is_numeric($toValidate)) throw $this->filterResult->addIssue($this, "This field requires a numeric value.");
@@ -35,6 +47,12 @@ class NumberType extends Generic {
         }
         if(!is_numeric($mixed)) throw new TypeError("Value `$mixed` is not numeric");
         $this->value = $mixed;
+    }
+
+    static public function fromNumerical(string|int|float $data):self {
+        if(!is_numeric($data)) throw new TypeError("$data must be numerical value.");
+        $str = new self();
+        return $str->setValue($data);
     }
 
     #[Override]
@@ -144,5 +162,9 @@ class NumberType extends Generic {
             $values[] = $number->value ?? $number;
         }
         return max($values);
+    }
+
+    function field(string|null $input = null, string|null $type = null, array $misc = ['include_value'=>true]): Field {
+        return parent::field($input ?? "input", $type ?? "number", $misc);
     }
 }

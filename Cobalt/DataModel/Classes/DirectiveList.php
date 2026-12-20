@@ -7,10 +7,13 @@ use Cobalt\DataModel\Directives\AllowOverloading;
 use Cobalt\DataModel\Directives\Base\DirectiveCommon;
 use Cobalt\DataModel\Directives\ClassList;
 use Cobalt\DataModel\Directives\DefaultValue;
+use Cobalt\DataModel\Directives\ExcludeFromEditor;
+use Cobalt\DataModel\Directives\Field;
 use Cobalt\DataModel\Directives\Filters\Arrays\Each;
 use Cobalt\DataModel\Directives\ExternalModel;
 use Cobalt\DataModel\Directives\Filters\Clearable;
 use Cobalt\DataModel\Directives\Filters\Filter;
+use Cobalt\DataModel\Directives\Fieldset;
 use Cobalt\DataModel\Directives\Index;
 use Cobalt\DataModel\Directives\Filters\Max;
 use Cobalt\DataModel\Directives\Filters\Min;
@@ -48,8 +51,11 @@ use TypeError;
  * @property-read ?DefaultValue $default
  * @property-read ?Each $each
  * @property-read ?ExternalModel $external_model
+ * @property-read ?ExcludeFromEditor $exclude_from_editor
  * @property-read ?Filename $filename
  * @property-read ?Filter $filter
+ * @property-read ?Field $field
+ * @property-read ?Fieldset $fieldset
  * @property-read ?Index $__index
  * @property-read ?Label $label
  * @property-read ?Max $max

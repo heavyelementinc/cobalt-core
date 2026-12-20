@@ -701,7 +701,6 @@ function snake_case_fixer(string $str):string {
 }
 
 /**
- * @deprecated
  * @param string $fieldName 
  * @return string 
  */

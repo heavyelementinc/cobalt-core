@@ -2,6 +2,7 @@
 
 namespace Cobalt\DataModel\Types;
 
+use Cobalt\DataModel\Attributes\JSPrototype;
 use Cobalt\DataModel\Types\DictionaryType;
 use Cobalt\DataModel\Classes\Undefined;
 use Cobalt\DataModel\Directives\Base\DirectiveCommon;
@@ -14,6 +15,7 @@ use Cobalt\DataModel\Traits\GenericPrototypes;
 use JsonSerializable;
 use ReflectionAttribute;
 use ReflectionClass;
+use ReflectionProperty;
 use Stringable;
 use TypeError;
 
@@ -84,13 +86,13 @@ abstract class Generic implements Stringable, JsonSerializable {
      * @return null|array<int|string>
      */
     public function getValidComparisonValues(): null|array {
-        return [$this->value];
+        return [$this->getValue()];
     }
 
     public function toClientJson(?int $mode = null){ 
         if(!$mode) $mode = self::SERIALIZE_MODE_ONLY_PUBLIC + self::SERIALIZE_MODE_VALUE_DISPLAY + self::SERIALIZE_MODE_INCLUDE_FOREIGN_FIELDS;
         if($mode & self::SERIALIZE_MODE_VALUE_DISPLAY) return $this->display();
-        return $this->value ?? null;
+        return $this->getValue();
     }
 
     // #[Override]
@@ -138,14 +140,22 @@ abstract class Generic implements Stringable, JsonSerializable {
      * @return mixed the canonincal value of this Generic
      */
     public function getValue(): mixed {
-        if(!isset($this->value)) {
-            if($this->directives->hasDirective('default')) {
-                return $this->directives?->default->getValue();
-            } else {
-                return null;
-            }
+        if(!$this->hasRawValue()) {
+            // if($this->directives->hasDirective('default')) {
+            return $this->directives?->default?->getValue();
+            // } else {
+            //     return null;
+            // }
         }
         return $this->value;
+    }
+
+    protected function hasRawValue(): bool {
+        return isset($this->value) || (new ReflectionProperty(self::class, 'value'))->isInitialized($this);
+    }
+
+    protected function getRawValue(): mixed {
+        return $this->hasRawValue() ? $this->value : new Undefined();
     }
 
     function __get($name) {
@@ -153,7 +163,7 @@ abstract class Generic implements Stringable, JsonSerializable {
             case "value":
                 return $this->getValue();
             case "raw":
-                return (isset($this->value)) ? $this->value : new Undefined();
+                return $this->getRawValue();
             case "name":
                 return $this->name;
             case "model":
@@ -233,5 +243,81 @@ abstract class Generic implements Stringable, JsonSerializable {
             $current = $current->model;
         }
         return $fieldname;
+    }
+
+    public function getJSPropertyDetails(): array {
+        return [
+            'jsdoc' => '*',
+            'error' => json_encode('Invalid value', JSON_THROW_ON_ERROR),
+            'validation' => 'true',
+            'hydration' => '__VALUE__',
+        ];
+    }
+
+    /** @return array<DictionaryType> */
+    public function getJSModelDependencies(): array {
+        return [];
+    }
+
+    public function getTSTypeDetails(): array {
+        $type = str_replace('*', 'unknown', $this->getJSPropertyDetails()['jsdoc']);
+        return [
+            'type' => str_replace('|', ' | ', $type),
+            'nullable' => $this->directives?->nullable?->getValue() === true,
+            'optional' => true,
+        ];
+    }
+
+    /** @return array<DictionaryType> */
+    public function getTSModelDependencies(): array {
+        return [];
+    }
+
+    public function getJSModelConstructor(string $field, array &$classLines): void {
+        $property = json_encode($field, JSON_THROW_ON_ERROR);
+        $classLines[] = "        if (Object.prototype.hasOwnProperty.call(document, {$property})) {";
+        $classLines[] = "            this[{$property}] = document[{$property}];";
+        $classLines[] = "        }";
+    }
+
+    public function getJSModelFields(string $field, array &$classLines, int $index): void {
+        $type = $this->getJSPropertyDetails();
+        $nullable = $this->directives?->nullable?->getValue() === true;
+        $type['nullable'] = $nullable;
+        $type['jsdoc'] .= $nullable ? '|null' : '';
+        $property = json_encode($field, JSON_THROW_ON_ERROR);
+        $storage = 'field'.$index;
+
+        $classLines[] = "    /** @type {{$type['jsdoc']}} */";
+        $classLines[] = "    #{$storage};";
+        $classLines[] = $this->getJSModelFieldGetterHydration($property, $type, $storage, $index);
+        $classLines[] = $this->getJSModelFieldSetterHydration($property, $type, $storage, $index);
+    }
+
+    protected function getJSModelFieldGetterHydration(string $field, array $type, string $storage, int $index): string {
+        return "    get [{$field}]() {\n        return this.#{$storage};\n    }";
+    }
+
+    protected function getJSModelFieldSetterHydration(string $field, array $type, string $storage, int $index): string {
+        $validation = str_replace('__VALUE__', 'value', $type['validation']);
+        $hydration = str_replace('__VALUE__', 'value', $type['hydration']);
+        $lines = ["    set [{$field}](value) {"];
+
+        if($type['nullable']) {
+            $lines[] = '        if (value === null) {';
+            $lines[] = "            this.#{$storage} = null;";
+            $lines[] = '            return;';
+            $lines[] = '        }';
+        }
+
+        if($validation !== 'true') {
+            $lines[] = "        if (!({$validation})) {";
+            $lines[] = "            throw new TypeError({$type['error']});";
+            $lines[] = '        }';
+        }
+
+        $lines[] = "        this.#{$storage} = {$hydration};";
+        $lines[] = '    }';
+        return implode("\n", $lines);
     }
 }

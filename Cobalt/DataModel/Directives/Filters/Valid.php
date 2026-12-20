@@ -27,7 +27,7 @@ class Valid extends AbstractArrayDirective {
      * @param string|array<string,string|ValidArray> $array - The name of the method to call or an array of valid options
      * @return void 
      */
-    function __construct(string|array $array, protected bool $weak = false){
+    function __construct(string|array $array, public readonly bool $weak = false){
         if(is_string($array)) $this->isMethod = true;
         parent::__construct($array);
     }
@@ -129,7 +129,16 @@ class Valid extends AbstractArrayDirective {
         $directives = $this->getInstance()->directives;
         if($directives->hasDirective('default')) {
             $default = $directives->default->getValue();
-            if(!key_exists($default, $arr)) $arr[$default] = $default;
+            switch(gettype($default)) {
+                case "array":
+                    foreach($default as $value) {
+                        if(!key_exists($value, $arr)) $arr[$value] = $value;
+                    }
+                    break;
+                default:
+                    if(!key_exists($default, $arr)) $arr[$default] = $default;
+                    break;
+            }
         }
         
         if($directives->hasDirective('nullable')) {

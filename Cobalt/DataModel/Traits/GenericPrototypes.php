@@ -16,7 +16,7 @@ use Exceptions\HTTP\BadRequest;
  */
 trait GenericPrototypes {
     // protected DirectiveList $directives;
-    protected string $name;
+    // protected string $name;
     abstract public function getValue(): mixed;
 
     function json($pretty = false) {
@@ -31,12 +31,9 @@ trait GenericPrototypes {
     #[PrototypeMethod]
     protected function getLabel($includeHtml = true, $small_text = ""):string {
         $is_required = $this->directives->required?->value ?? false;
-        $labelText = $this->directives->label?->value ?? from_snake_case($this->getFieldDotNotation());
-        if($includeHtml === false) return $labelText . ($is_required) ? "*" : "";
-
-        // $labelStart
-
-        return "";
+        $labelText = $this->directives->label?->value ?? prettify_fieldname($this->getFieldDotNotation());
+        $finalText = $labelText . ($is_required) ? "*" : "";
+        return $finalText;
     }
 
     function display() {
@@ -48,7 +45,7 @@ trait GenericPrototypes {
 
     function options(mixed $preselected = null, array $arbitrary_additional_values = []):?string {
         if($this->directives->hasDirective('valid')) {
-            return $this->directives->valid->options($preselected, $arbitrary_additional_values);
+            return join($this->directives->valid->options($preselected, $arbitrary_additional_values),"");
         }
         return null;
     }

@@ -32,7 +32,7 @@ abstract class AbstractPrototypeMethodDirective extends DirectiveCommon {
         $model = $this->model;
         if(!$model) $model = $this->type->model;
         if(method_exists($model ?? new stdClass(), $this->value)) return $model->{$this->value}(...$this->args);
-        throw new BadFunctionCallException("Method does not exist");
+        throw new BadFunctionCallException("Method `{$this->value}` does not exist on ".$this->type::class);
     }
 
 }

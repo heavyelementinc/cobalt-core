@@ -2,6 +2,7 @@
 
 namespace Cobalt\DataModel\Types;
 
+use Cobalt\DataModel\Attributes\JSPrototype;
 use Cobalt\DataModel\Directives\Media\Accept;
 use Cobalt\DataModel\Traits\FileHandler;
 use Cobalt\DataModel\Traits\FileHandlerImage;

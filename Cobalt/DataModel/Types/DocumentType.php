@@ -3,7 +3,11 @@
 namespace Cobalt\DataModel\Types;
 
 use Cobalt\Database\Traits\Accessible;
+use Cobalt\DataModel\Attributes\JSPrototype;
+use Cobalt\DataModel\Controllers\Traits\ControllerCreate;
+use Cobalt\DataModel\Controllers\Traits\ControllerEditor;
 use Cobalt\DataModel\Filters\FilterResult;
+use Cobalt\DataModel\Controllers\Controller;
 use Cobalt\DataModel\Traits\ControllerIndex;
 use Cobalt\DataModel\Types\StringType;
 use Cobalt\DataModel\Types\DictionaryType;
@@ -19,9 +23,8 @@ use Override;
  * 
  * @package Cobalt\DataModel
  */
-
 abstract class DocumentType extends DictionaryType implements Persistable {
-    use Accessible, ControllerIndex;
+    use Accessible, Controller, ControllerIndex, ControllerEditor, ControllerCreate;
 
     // #[PrivateValue()]
     // readonly ArrayType $__job_queue;

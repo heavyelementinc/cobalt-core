@@ -38,7 +38,12 @@ use MongoDB\UpdateResult;
 use Cobalt\Settings\Settings;
 use Validation\Exceptions\ValidationFailed;
 use Validation\Exceptions\ValidationIssue;
+use Cobalt\App\AppSettingsType;
+use MongoDB\BSON\Document;
 
+/**
+ * @phpstan-import-type AppSettingsArrayShape from AppSettingsType
+ */
 abstract class SettingsAbstract extends \Drivers\Database {
     const __DEFINITIONS__ = [
         __APP_ROOT__ . "/config/settings.php",
@@ -67,6 +72,9 @@ abstract class SettingsAbstract extends \Drivers\Database {
 
     public $waitingForDependencies;
     public $max_m_time;
+    /**
+     * @var BSONDocument|BSONArray|Document
+     */
     public $__settings;
     public $__user_modified_settings;
     public $definitions;
@@ -95,6 +103,9 @@ abstract class SettingsAbstract extends \Drivers\Database {
         else $this->fetchPublicSettings();
     }
 
+    /**
+     * @return AppSettingsArrayShape
+     */
     function get_settings() {
         return doc_to_array($this->__settings);
     }

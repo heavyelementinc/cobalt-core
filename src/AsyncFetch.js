@@ -61,7 +61,7 @@ class AsyncFetch extends EventTarget {
             
             const client = new XMLHttpRequest();
             
-            if(uploadSize >= 200) {
+            if(uploadSize >= 2_500) {
                 this.statusMessage = new StatusMessage({message: "Working...", icon: 'working'});
                 client.upload.onprogress = progress => this._onuploadprogress(progress, client);
             }

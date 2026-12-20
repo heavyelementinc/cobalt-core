@@ -2,6 +2,7 @@
 
 namespace Cobalt\DataModel\Types;
 
+use Cobalt\DataModel\Attributes\JSPrototype;
 use Cobalt\DataModel\Directives\ReferenceModel;
 use Cobalt\DataModel\Filters\FilterIssue;
 use Cobalt\DataModel\Traits\Joinable;
@@ -18,6 +19,16 @@ use TypeError;
 class ForeignDocumentType extends Generic {
     use Joinable;
     protected ?IdType $objectId;
+
+    #[Override]
+    public function getJSPropertyDetails(): array {
+        return [
+            'jsdoc' => 'string|object',
+            'error' => json_encode('Expected an ID or document object', JSON_THROW_ON_ERROR),
+            'validation' => 'typeof __VALUE__ === "string" || (__VALUE__ !== null && typeof __VALUE__ === "object" && !Array.isArray(__VALUE__))',
+            'hydration' => '__VALUE__',
+        ];
+    }
 
     #[Override]
     function __getLookupPipeline(array &$pipeline):void {

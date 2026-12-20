@@ -102,7 +102,7 @@ abstract class Base extends Database {
      * @param array $data - Any data to be submitted with the request
      * @param array $headers - Any additional headers to apply to the request
      * @param bool $authenticate - Automatically add authentication headers/params to this request
-     * @return array{response:ResponseInterface|null, headers:array, result:mixed, error: ClientException|null}
+     * @return array{response:ResponseInterface|array|null, headers:array, result:mixed, error: ClientException|null}
      * @throws GuzzleException
      * @throws RuntimeException
      * @throws IntegrationRemoteException

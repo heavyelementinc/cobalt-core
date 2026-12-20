@@ -4,11 +4,14 @@ namespace Cobalt\DataModel\Types;
 
 use ArrayAccess;
 use Closure;
+use Cobalt\DataModel\Attributes\JSPrototype;
 use Cobalt\DataModel\Classes\Undefined;
 use Cobalt\DataModel\Directives\Filters\Arrays\Each;
 use Cobalt\DataModel\Filters\FilterFailed;
 use Cobalt\DataModel\Filters\FilterIssue;
+use Cobalt\DataModel\Traits\ArrayPrototypes;
 use Cobalt\DataModel\Traits\Overloading;
+use Cobalt\HTML\Field;
 use Countable;
 use Iterator;
 use IteratorAggregate;
@@ -24,7 +27,8 @@ use TypeError;
  * @implements IteratorAggregate<int|string, T>
  */
 class ArrayType extends Generic implements Iterator, ArrayAccess, Countable {
-    use Overloading;
+    use Overloading, ArrayPrototypes; //use ,
+    
     protected array $keys = [];
     protected int $index = 0;
 
@@ -35,6 +39,10 @@ class ArrayType extends Generic implements Iterator, ArrayAccess, Countable {
 
     #[Override]
     public function filter(mixed $toValidate, mixed $raw): mixed {
+        if($toValidate === null) {
+            $this->isNullable($toValidate);
+            return null;
+        }
         if(!is_array($toValidate)) {
             return $this->filterResult->addIssue($this, "Must be an array");
         }
@@ -43,22 +51,24 @@ class ArrayType extends Generic implements Iterator, ArrayAccess, Countable {
         }
         // Implement min/max
         $count = count($toValidate);
-        if($this->directives->min?->value && $count < $this->directives->min->value) { 
+        $minimum = $this->directives->min?->getValue();
+        if($minimum !== null && $count < $minimum) {
             $this->filterResult->addIssue(
                 $this, 
-                sprintf("This field needs at least %d values", $this->directives->min->value)
+                sprintf("This field needs at least %d values", $minimum)
             );
         }
-        if($this->directives->max?->value && $count > $this->directives->max->value) {
+        $maximum = $this->directives->max?->getValue();
+        if($maximum !== null && $count > $maximum) {
             $this->filterResult->addIssue(
                 $this, 
-                sprintf("This field must be no longer than %d values", $this->directives->max->value)
+                sprintf("This field must be no longer than %d values", $maximum)
             );
         }
 
         // We only care if it throws a FilterIssue!
         try{ 
-            $this->each($toValidate);
+            $this->each($toValidate, true);
         } catch (TypeError $e) {
             $this->filterResult->addIssue($this, $e->getMessage(), $e->privateMessage ?? null);
             // throw new FilterFailed($this, $e->getMessage());
@@ -70,8 +80,10 @@ class ArrayType extends Generic implements Iterator, ArrayAccess, Countable {
     #[Override]
     public function setValue($mixed):void {
         // Make sure we return an array
-        if(is_null($mixed) && $this->directives->nullable?->value == true) {
-            $this->value = [];
+        if(is_null($mixed) && ($this->directives->nullable?->getValue() || $this->directives->clearable?->getValue())) {
+            $this->value = null;
+            $this->keys = [];
+            $this->index = 0;
             return;
         }
         if($mixed instanceof BSONArray) $mixed = $mixed->getArrayCopy();
@@ -95,13 +107,19 @@ class ArrayType extends Generic implements Iterator, ArrayAccess, Countable {
     
     #[Override]
     public function getValue(): mixed {
-        return $this->each($this->value ?? $this->directives?->default?->getValue() ?? []);
+        $value = $this->getArrayValue();
+        if($value === null) return null;
+        if($value instanceof BSONArray) $value = $value->getArrayCopy();
+        if(!is_array($value)) throw new TypeError("Must be an array");
+        return $this->each($value);
     }
 
     #[Override]
     public function toClientJson(?int $mode = null) {
+        $elements = $this->getValue();
+        if($elements === null) return null;
         $arr = [];
-        foreach($this as $index => $field) {
+        foreach($elements as $index => $field) {
             $arr[$index] = $field->toClientJson($mode);
         }
         return $arr;
@@ -115,14 +133,29 @@ class ArrayType extends Generic implements Iterator, ArrayAccess, Countable {
 
         $elements = [];
         foreach($element as $key => $item) {
-            $elements[$key] = $this->__hydrate($key, $item, $each);
- 
-            if($each && $elements[$key] instanceof $each === false) {
-                throw new TypeError("Element `$key` must be of instance of ".$each::class);
+            if($item instanceof Generic) {
+                if($each !== null && ($item instanceof $each) === false) {
+                    throw new TypeError("Element `$key` must be of instance of ".$each::class);
+                }
+                $elements[$key] = $item;
+            } else {
+                $elements[$key] = $this->__hydrate($key, $item, $each);
+            }
+
+            if($filter && $each !== null) {
+                $filterValue = $item instanceof Generic ? $item->getValue() : $item;
+                $elements[$key]->__filter($filterValue);
             }
         }
 
         return $elements;
+    }
+
+    protected function getArrayValue(): mixed {
+        if($this->hasRawValue()) return $this->value;
+        $default = $this->directives?->default;
+        if($default !== null) return $default->getValue();
+        return [];
     }
 
     function __get($name) {
@@ -130,8 +163,12 @@ class ArrayType extends Generic implements Iterator, ArrayAccess, Countable {
             case "value":
                 return $this->getValue();
         }
-        if(isset($this->value) && key_exists($name, $this->value)) {
+        if($this->hasRawValue() && is_array($this->value) && key_exists($name, $this->value)) {
             return $this->get($name);
+        }
+        if(is_numeric($name)) {
+            $value = $this->getValue();
+            if(is_array($value) && key_exists($name, $value)) return $this->get($name);
         }
         return parent::__get($name);
     }
@@ -146,22 +183,30 @@ class ArrayType extends Generic implements Iterator, ArrayAccess, Countable {
     }
 
     public function includes(mixed $value):bool {
-        return in_array($value, $this->value);
+        $elements = $this->getArrayValue();
+        return is_array($elements) && in_array($value, $elements);
     }
 
     #[Override]
     public function serialize(int $mode = self::SERIALIZE_MODE_ALL_FIELDS) {
-        return $this->value ?? [];
+        $elements = $this->getValue();
+        if($elements === null) return null;
+        $serialized = [];
+        foreach($elements as $index => $field) {
+            $serialized[$index] = $field->serialize($mode);
+        }
+        return $serialized;
     }
 
     #[Override]
     function getValidComparisonValues(): ?array {
-        return array_keys($this->value);
+        return array_keys($this->getValue() ?? []);
     }
     
     #[Override]
     public function offsetExists(mixed $offset): bool {
-        return key_exists($offset, $this->value);
+        $elements = $this->getArrayValue();
+        return is_array($elements) && key_exists($offset, $elements);
     }
 
     /**
@@ -187,7 +232,8 @@ class ArrayType extends Generic implements Iterator, ArrayAccess, Countable {
     
     #[Override]
     public function current(): mixed {
-        return $this->__hydrate($this->index, $this->value[$this->index], $this->directives->each?->value);
+        $elements = $this->getValue() ?? [];
+        return $elements[$this->index] ?? null;
     }
 
     #[Override]
@@ -202,7 +248,8 @@ class ArrayType extends Generic implements Iterator, ArrayAccess, Countable {
 
     #[Override]
     public function valid(): bool {
-        return key_exists($this->key(), $this->value ?? []);
+        $elements = $this->getValue() ?? [];
+        return key_exists($this->key(), $elements);
     }
 
     #[Override]
@@ -217,7 +264,7 @@ class ArrayType extends Generic implements Iterator, ArrayAccess, Countable {
     
     #[Override]
     public function count(): int {
-        return count($this->getValue());
+        return count($this->getValue() ?? []);
     }
 
     /**
@@ -235,6 +282,62 @@ class ArrayType extends Generic implements Iterator, ArrayAccess, Countable {
         return array_column($this->getValue(), $key, $index);
     }
     
+    function field(?string $tag = null, ?string $type = null, array $misc = []):Field {
+        if($tag) return parent::field($tag, $type, $misc);
+        $field = parent::field('input-array', 'array', $misc);
+        // $datalist = $field->document->createElement("datalist");
+        // $field->document->appendChild($datalist);
+        // $options = $this->options(null, $this->getValue());
+        // if($options) $datalist->innerHTML = $options;
+        if($this->directives?->valid->weak) {
+            $field->element->setAttribute("allow-custom", "allow-custom");
+        }
+        return $field;
+    }
+
+    
+    #[Override]
+    public function getJSPropertyDetails(): array {
+        $elementType = $this->getJSElementType();
+        if($elementType === null) {
+            return [
+                'jsdoc' => 'Array<*>',
+                'error' => json_encode('Expected an array', JSON_THROW_ON_ERROR),
+                'validation' => 'Array.isArray(__VALUE__)',
+                'hydration' => '__VALUE__',
+            ];
+        }
+
+        $elementDetails = $elementType->getJSPropertyDetails();
+        $elementValidation = str_replace('__VALUE__', 'item', $elementDetails['validation']);
+        $elementHydration = str_replace('__VALUE__', 'item', $elementDetails['hydration']);
+        $details = [
+            'jsdoc' => "Array<{$elementDetails['jsdoc']}>",
+            'error' => json_encode('Expected an array with valid elements', JSON_THROW_ON_ERROR),
+            'validation' => 'Array.isArray(__VALUE__) && __VALUE__.every(item => '."({$elementValidation})".')',
+            'hydration' => 'Array.isArray(__VALUE__) ? __VALUE__.map(item => '."({$elementHydration})".') : __VALUE__',
+        ];
+        if(isset($elementDetails['helpers'])) $details['helpers'] = $elementDetails['helpers'];
+        return $details;
+    }
+
+    #[Override]
+    public function getJSModelDependencies(): array {
+        return $this->getJSElementType()?->getJSModelDependencies() ?? [];
+    }
+
+    #[Override]
+    public function getTSModelDependencies(): array {
+        return $this->getJSElementType()?->getTSModelDependencies() ?? [];
+    }
+
+    private function getJSElementType(): ?Generic {
+        $elementType = $this->directives?->each?->getValue();
+        if($elementType instanceof Generic) return $elementType;
+        if(!is_string($elementType) || !is_a($elementType, Generic::class, true)) return null;
+
+        return new $elementType($this->model, $this->rootModel);
+    }
 }
 
     // /**

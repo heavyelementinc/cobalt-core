@@ -50,6 +50,18 @@ class FilterResult {
         // Flatten the array and return the issues as one large file
         return array_merge(...array_values($this->issuesByField));
     }
+
+    function sendValidationMessages() {
+        foreach($this->issuesByField as $field => $issues) {
+            if($field === "rootModel") continue;
+            $errors = "";
+            /** @var FilterIssue $issue */
+            foreach($issues as $issue) {
+                $errors .= (($errors) ? "\n" : "") . "{$issue->getMessage()}";
+            }
+            update("[name=\"{$field}\"]", ['validationissue' => $errors]);
+        }
+    }
     
     /**
      * 
@@ -73,6 +85,7 @@ class FilterResult {
     function addIssue(Generic $generic, string $publicMessage, ?string $privateMessage = null, int $code = 0):FilterIssue {
         $issue = new FilterIssue($generic, $publicMessage, $privateMessage, $code);
         $name = $this->toFieldName($generic);
+        if(!$name) $name = 'rootModel';
         $this->issuesByField[$name][] = $issue;
         $this->filterIssueCount += 1;
         return $issue;

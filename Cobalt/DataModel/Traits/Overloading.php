@@ -30,8 +30,8 @@ trait Overloading {
      */
     protected array $__overloaded_fields = [];
     function __get($name) {
-        if(!isset($this->__overloaded_fields[$name])) return null;
-        return $this->__overloaded_fields[$name];
+        if(isset($this->__overloaded_fields[$name])) return $this->__overloaded_fields[$name];
+        return parent::__get($name);
     }
 
     function __set($name, $value) {

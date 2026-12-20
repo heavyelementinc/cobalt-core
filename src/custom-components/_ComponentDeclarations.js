@@ -43,11 +43,15 @@ customElements.define("input-autocomplete", InputAutocomplete);
 import ObjectPicker from "./ObjectPicker.js";
 customElements.define("object-picker", ObjectPicker);
 
+import {default as InputObjectArray, InputArrayElement} from "../components/input-object.js";
+// customElements.define("input-object-array", InputObjectArray);
+// customElements.define("input-object-element", InputArrayElement);
+
 // This should be the penultimate component to load since we want any components
 // that belong to children to be initialized first.
-import { default as InputObjectArray, ObjectArrayItem } from "./InputObjectArray.js";
-customElements.define("object-array-item", ObjectArrayItem);
-customElements.define("input-object-array", InputObjectArray);
+// import { default as InputObjectArray, ObjectArrayItem } from "./InputObjectArray.js";
+// customElements.define("object-array-item", ObjectArrayItem);
+// customElements.define("input-object-array", InputObjectArray);
 
 // This should always come last since we want all our custom components to be
 // ready and declared before the FormRequest initializes.

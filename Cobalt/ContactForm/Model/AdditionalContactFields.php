@@ -12,6 +12,7 @@ class AdditionalContactFields {
      * @return array 
      */
     public function __get_additional_schema():array {
+        // __APP_SETTINGS__[];
         return [];
     }
 

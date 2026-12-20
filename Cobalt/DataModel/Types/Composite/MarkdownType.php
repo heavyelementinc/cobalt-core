@@ -2,10 +2,12 @@
 
 namespace Cobalt\DataModel\Types\Composite;
 
+use Cobalt\DataModel\Attributes\JSPrototype;
 use Cobalt\DataModel\Types\StringType;
 use Override;
 use ParsedownExtra;
 
+#[JSPrototype("string")]
 class MarkdownType extends StringType {
     function strip(bool $safeMode = true) {
         return strip_tags($this->md($safeMode));

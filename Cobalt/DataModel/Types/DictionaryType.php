@@ -3,9 +3,12 @@
 namespace Cobalt\DataModel\Types;
 
 use ArrayAccess;
+use Cobalt\DataModel\Attributes\JSPrototype;
+use Cobalt\DataModel\Classes\Undefined;
 use Cobalt\DataModel\Classes\DirectiveList;
 use Cobalt\DataModel\Directives\Base\DirectiveCommon;
 use Cobalt\DataModel\Directives\DefaultValue;
+use Cobalt\DataModel\Directives\Fieldset;
 use Cobalt\DataModel\Filters\FilterFailed;
 use Cobalt\DataModel\Filters\FilterIssue;
 use Cobalt\DataModel\Filters\FilterResult;
@@ -13,7 +16,6 @@ use Cobalt\DataModel\Traits\Overloading;
 use Cobalt\DataModel\Types\Generic;
 use Cobalt\DataModel\Types\StringType;
 use Countable;
-use Dom\DocumentType;
 use Exceptions\HTTP\BadRequest;
 use Iterator;
 use JsonSerializable;
@@ -29,6 +31,33 @@ class DictionaryType extends Generic implements Iterator, Countable, ArrayAccess
     protected bool $__isInitialized = false;
     protected bool $__isConstructed = false;
     protected bool $__allowOverloadedFilterFields = false;
+    protected bool $__hasValue = false;
+    protected mixed $__rawValue;
+
+    protected function getRawValue(): mixed {
+        return $this->__hasValue ? $this->__rawValue : new Undefined();
+    }
+
+    #[Override]
+    public function getJSPropertyDetails(): array {
+        $className = (new ReflectionClass($this))->getShortName();
+        return [
+            'jsdoc' => $className,
+            'error' => json_encode("Expected a {$className} document", JSON_THROW_ON_ERROR),
+            'validation' => "__VALUE__ instanceof {$className} || (__VALUE__ !== null && typeof __VALUE__ === \"object\" && !Array.isArray(__VALUE__))",
+            'hydration' => "__VALUE__ instanceof {$className} ? __VALUE__ : new {$className}(__VALUE__)",
+        ];
+    }
+
+    #[Override]
+    public function getJSModelDependencies(): array {
+        return [$this];
+    }
+
+    #[Override]
+    public function getTSModelDependencies(): array {
+        return [$this];
+    }
 
     function __construct(null|DictionaryType|ArrayType $model = null, ?DictionaryType $rootModel = null) {
         $this->__isConstructed = true;
@@ -40,6 +69,8 @@ class DictionaryType extends Generic implements Iterator, Countable, ArrayAccess
 
     #[Override]
     public function filter(mixed $toValidate, mixed $raw): mixed {
+        $this->__hasValue = true;
+        $this->__rawValue = $raw;
         // $issueCapture = new FilterFailed("Failed to validate fields");
         foreach($toValidate as $fieldName => $value) {
             if(!isset($this->{$fieldName})) {
@@ -86,12 +117,18 @@ class DictionaryType extends Generic implements Iterator, Countable, ArrayAccess
         // the modified fields
         if($this->isModified()) return $this->getModifiedFields();
         $arr = [];
+        if($this instanceof DocumentType && isset($this->_id)) {
+            $arr['_id'] = (string)$this->_id;
+        }
         /** @var string $field
          * @var Generic $value
          */
         foreach($this as $field => $value) {
             if($mode & self::SERIALIZE_MODE_ONLY_PUBLIC && $value->directives?->private?->getValue()) continue;
-            $arr[$field] = $value->toClientJson($mode);
+            if($value->raw instanceof Undefined && !$value->directives->hasDirective('default')) continue;
+            $clientValue = $value->toClientJson($mode);
+            if($clientValue === null && $value->directives?->nullable?->getValue() !== true) continue;
+            $arr[$field] = $clientValue;
         }
         return $arr;
     }
@@ -108,6 +145,7 @@ class DictionaryType extends Generic implements Iterator, Countable, ArrayAccess
         if(isset($this->_id) && $mode & self::SERIALIZE_MODE_INCLUDE_ID) {
             $serialized['_id'] = (string)$this->_id;
         }
+        if($serialized === []) return new \stdClass();
         return $serialized;
     }
 
@@ -117,18 +155,26 @@ class DictionaryType extends Generic implements Iterator, Countable, ArrayAccess
             throw new BadRequest("This is a reserved field name and cannot be used to overload properties");
         }
         if($this->__isInitialized == false) $this->__construct();
+        $this->__hasValue = true;
+        $this->__rawValue = $mixed;
         /** @var Generic $value */
         foreach($mixed as $field => $value) {
             if(!isset($this->{$field})) {
                 $this->{$field} = $value;
                 continue;
             }
-            $this->{$field}->setValue($value);
+            if(!isset($this->{$field}) && $this->directives?->allow_overloading->getValue()) {
+                $this->{$field} = $this->__hydrate($field, $value);
+            } else {
+                $this->{$field}->setValue($value);
+            }
         }
     }
 
     #[Override]
     public function updateValue(mixed $value) {
+        $this->__hasValue = true;
+        $this->__rawValue = $value;
         foreach($value as $name => $val) {
             $this->{$name}->updateValue($val);
         }
@@ -191,8 +237,11 @@ class DictionaryType extends Generic implements Iterator, Countable, ArrayAccess
         // Model fields must be explicitly `readonly`
         if(!$property->isReadOnly()) return false;
         
+        $propType = $property->getType()->getName();
+        if(in_array($propType, ['array', 'bool', 'callable', 'float', 'int', 'null', 'object', 'string', 'false', 'iterable', 'mixed', 'never', 'true', 'void'])) return false;
+
         // Filter out non-Generic `public readonly` fields
-        if(!is_a($property->getType()->getName(), Generic::class, true)) return false;
+        if(!is_a($propType, Generic::class, true)) return false;
 
         // Do we need to double-check that this is a generic?
         // Model fields must be an instance of `Generic`
@@ -259,4 +308,33 @@ class DictionaryType extends Generic implements Iterator, Countable, ArrayAccess
         $this->_fields_iterator_index = 0;
     }
 
+    /**
+     
+     * @param array<string,string> $formData
+     * @param array<string,Fieldset> $anchorList
+     * @return void
+     */
+    public function toForm(array &$formData, array &$anchorList) {
+        /** @var Generic $field */
+        foreach($this as $field) {
+            if($field->directives?->exclude_from_editor) continue;
+            if($field instanceof DictionaryType) {
+                $field->toForm($formData, $anchorList);
+                continue;
+            }
+            $fieldsetDirective = $field->directives?->fieldset ?? new Fieldset(
+                trim($this?->name ?? "") | "general",
+                from_snake_case($this?->name ?? "") | "General"
+            );
+            $fieldset = $fieldsetDirective->getValue();
+            // $label = $field->getLabel();
+            $input = $field->field();
+            $anchorList[$fieldset] = $fieldsetDirective;
+            $formData[$fieldset] .= <<<HTML
+            <li>
+                $input
+            </li>
+            HTML;
+        }
+    }
 }

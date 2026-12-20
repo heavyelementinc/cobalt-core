@@ -35,8 +35,7 @@ if (app('Web_main_content_via_api')) {
 
 if (app('API_contact_form_enabled')) {
     Submissions::apiv1();
-    Route::post("/contact", "Cobalt\\ContactForm\\Controllers\\Submissions@public_form_submission");
-
+    Route::post("/contact", Submissions::class."@public_form_submission");
 }
 
 if (app("CobaltEvents_enabled")) {

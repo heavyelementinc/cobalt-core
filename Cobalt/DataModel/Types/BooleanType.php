@@ -2,11 +2,23 @@
 
 namespace Cobalt\DataModel\Types;
 
+use Cobalt\DataModel\Attributes\JSPrototype;
 use Cobalt\DataModel\Directives\Filters\Valid;
 use Cobalt\DataModel\Filters\FilterIssue;
+use Cobalt\HTML\Field;
 use Override;
 
 class BooleanType extends Generic {
+    #[Override]
+    public function getJSPropertyDetails(): array {
+        return [
+            'jsdoc' => 'boolean',
+            'error' => json_encode('Expected a boolean', JSON_THROW_ON_ERROR),
+            'validation' => 'typeof __VALUE__ === "boolean"',
+            'hydration' => '__VALUE__',
+        ];
+    }
+
     
     #[Override]
     public function setValue($mixed):void {
@@ -37,5 +49,15 @@ class BooleanType extends Generic {
     #[Override]
     function getValidComparisonValues(): ?array {
         return [json_encode($this->getValue())];
+    }
+
+    function field(?string $tag = null, ?string $type = null, array $misc = []):Field {
+        $field = parent::field(
+            $tag ?? "input-switch", 
+            $type ?? "boolean",
+            $misc
+        );
+        if($this->getValue()) $field->setAttribute("checked", "checked");
+        return $field;
     }
 }

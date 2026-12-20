@@ -57,7 +57,7 @@ class Jobs extends CommandInterface {
         if(!$result) {
             $job->finish("Could not find specified entry for job");
             say("Failed to locate job ID `$doc->refid`");
-            return COBALT_COMMANT_UNKNOWN_ERR;
+            return COBALT_COMMAND_UNKNOWN_ERR;
         }
         
         foreach($doc->queue as $index => $item) {

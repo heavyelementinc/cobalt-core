@@ -18,8 +18,13 @@
  * @copyright 2023 - Heavy Element, Inc.
  */
 
+use Cobalt\App\AppSettingsType;
 use Cobalt\Settings\Settings;
 use Cobalt\UTMTracker\UTMHandler;
+
+/**
+ * @phpstan-import-type AppSettingsArrayShape from AppSettingsType
+ */
 ini_set('display_errors', 'Off');
 
 ob_start();
@@ -137,12 +142,11 @@ try {
 
 // Let's find our trusted cobalt domain
 $_SERVER['COBALT_TRUSTED_HOST'] = null;
-if(in_array($_SERVER['HTTP_HOST'] ?? "", $app->__settings->API_CORS_allowed_origins->getArrayCopy())) {
-    $_SERVER['COBALT_TRUSTED_HOST'] = $_SERVER['HTTP_HOST'] ?? "";
-    $app->__settings->trusted_host = $_SERVER['COBALT_TRUSTED_HOST'];
+if(in_array($_SERVER['HTTP_HOST'] ?? "", $app->__settings['API_CORS_allowed_origins']->getArrayCopy())) {
+    $_SERVER['COBALT_TRUSTED_HOST']  = $_SERVER['HTTP_HOST'] ?? "";
+    $app->__settings['trusted_host'] = $_SERVER['COBALT_TRUSTED_HOST'];
 }
 
-/** @var array DEFAULT_DEFINTIONS */
 define("__APP_SETTINGS__", $application->get_settings());
 define("VERSION_HASH", substr(md5(__COBALT_VERSION . __APP_SETTINGS__['version']), 0, 12));
 

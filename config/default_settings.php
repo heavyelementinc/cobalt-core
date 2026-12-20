@@ -414,6 +414,9 @@ return [
                 'advanced' => true,
             ]
         ],
+        "Contact_form_max_additional_char_count" => [
+            'default' => 450,
+        ],
         "Contact_form_public_routes_enabled" => [
             "default" => false,
         ],
@@ -461,6 +464,7 @@ return [
         "Contact_form_validation_classname" => [
             "default" => "\\Cobalt\\ContactForm\\Model\\FormSubmission"
         ],
+
         "Contact_form_anti_spam_technique" => [
             "default" => "captcha",
             "meta" => [

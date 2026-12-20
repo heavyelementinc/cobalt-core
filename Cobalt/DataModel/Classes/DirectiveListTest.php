@@ -7,6 +7,7 @@ use Cobalt\DataModel\Directives\AllowOverloading;
 use Cobalt\DataModel\Directives\Base\DirectiveCommon;
 use Cobalt\DataModel\Directives\ClassList;
 use Cobalt\DataModel\Directives\DefaultValue;
+use Cobalt\DataModel\Directives\Index;
 use Cobalt\DataModel\Directives\ReferenceModel;
 use Cobalt\DataModel\Directives\Filters\Arrays\Each;
 use Cobalt\DataModel\Directives\Filters\Clearable;
@@ -41,6 +42,7 @@ use TypeError;
  * @property-read Clearable $clearable
  * @property-read DefaultValue $default
  * @property-read Each $each
+ * @property-read Index $index
  * @property-read ReferenceModel $external_model
  * @property-read Max $max
  * @property-read MaxResolution $max_resolution

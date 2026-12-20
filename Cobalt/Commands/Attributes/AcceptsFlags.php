@@ -5,12 +5,10 @@ use \Attribute;
 
 #[Attribute]
 class AcceptsFlags {
+    /** @var array<int,string> */
     public array $accepts = [];
-    /**
-     * 
-     * @return void 
-     */
-    public function __construct(){
-        $this->accepts = func_get_args();
+    
+    public function __construct(string ...$accepts){
+        $this->accepts = $accepts;
     }
 }

@@ -61,7 +61,7 @@ class FormSubmission extends Model implements Migration {
             ],
             "additional" => [
                 new MarkdownType,
-                'max' => 450
+                'max' => __APP_SETTINGS__['Contact_form_max_additional_char_count'] ?? 450
             ],
             "read" => [
                 new ArrayOfUsersType(),

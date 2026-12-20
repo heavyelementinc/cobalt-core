@@ -2,6 +2,7 @@
 
 namespace Cobalt\DataModel\Types;
 
+use Cobalt\DataModel\Attributes\JSPrototype;
 use Cobalt\DataModel\Models\PasswordModel;
 use DateTime;
 use Override;

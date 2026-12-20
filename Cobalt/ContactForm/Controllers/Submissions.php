@@ -133,7 +133,7 @@ class Submissions extends ModelController {
         $this->throttleCatch();
 
         $className = __APP_SETTINGS__['Contact_form_validation_classname'];
-        /** @var \Cobalt\ContactForm\Model\FormSubmission $persistance */
+        /** @var FormSubmission $persistance */
         $persistance = new $className();
         $persistance->bsonUnserialize([
             ...$_SESSION['__contact_form_submission'],

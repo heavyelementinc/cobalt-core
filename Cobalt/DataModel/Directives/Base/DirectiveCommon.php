@@ -4,6 +4,7 @@ namespace Cobalt\DataModel\Directives\Base;
 
 use Attribute;
 use Cobalt\DataModel\Filters\FilterIssue;
+use Cobalt\DataModel\Types\ArrayType;
 use Cobalt\DataModel\Types\Generic;
 use Cobalt\DataModel\Types\DictionaryType;
 use ReflectionClass;
@@ -14,7 +15,8 @@ use ReflectionClass;
  */
 abstract class DirectiveCommon {
     protected Generic $type;
-    protected ?DictionaryType $model = null;
+    protected null|DictionaryType|ArrayType $model = null;
+    // protected ?DictionaryType $model = null;
     protected string $name;
     protected bool $isMethod;
 
@@ -26,11 +28,11 @@ abstract class DirectiveCommon {
         return $this->type;
     }
 
-    function setModel(?DictionaryType $model) {
+    function setModel(null|DictionaryType|ArrayType $model) {
         $this->model = $model;
     }
 
-    function getModel():DictionaryType {
+    function getModel():null|DictionaryType|ArrayType {
         return $this->model;
     }
 

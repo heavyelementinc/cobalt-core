@@ -228,3 +228,28 @@ const DIRECTIVE_KEY_PRIVATE = 'private';
 const DIRECTIVE_KEY_ON_UPDATE = 'on_update';
 const DIRECTIVE_KEY_GET = "get";
 const DIRECTIVE_KEY_SET = "set";
+
+
+
+const CTRL_INDEX_MIN_PAGE = 0;
+const CTRL_INDEX_DEFAULT_PAGE = 0;
+const CTRL_INDEX_MIN_LIMIT = 1;
+const CTRL_INDEX_MAX_LIMIT = 200;
+const CTRL_INDEX_DEFAULT_LIMIT = 20;
+const CTRL_INDEX_GET_PAGE_KEY = 'page';
+const CTRL_INDEX_GET_LIMIT_KEY = 'limit';
+const CTRL_INDEX_GET_SORT_KEY = 'sort';
+const CTRL_INDEX_GET_SEARCH_KEY = 'search';
+
+const CTRL_IN_ARRAY         = "#=";
+const CTRL_NOT_IN_ARRAY     = "#!";
+const CTRL_FIELD_EXISTS     = "$=";
+const CTRL_FIELD_NOT_EXISTS = "$!";
+const CTRL_GREATER_THAN     = ">>";
+const CTRL_GREATER_THAN_EQ  = ">=";
+const CTRL_LESS_THAN        = "<<";
+const CTRL_LESS_THAN_EQ     = "<=";
+const CTRL_REGEX            = "=*";
+const CTRL_NOT_EQUALS       = "=!";
+const CTRL_MODULO           = "=%";
+

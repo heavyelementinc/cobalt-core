@@ -8,5 +8,5 @@ use Override;
 
 #[Attribute()]
 class Required extends AbstractBoolDirective {
-
+    const DEFAULT_VALUE = false;
 }

@@ -2,6 +2,7 @@
 
 namespace Cobalt\DataModel\Types;
 
+use Cobalt\DataModel\Attributes\JSPrototype;
 use Cobalt\DataModel\Classes\Undefined;
 use Cobalt\DataModel\Directives\DefaultValue;
 use Cobalt\DataModel\Directives\Filters\Valid;
@@ -14,6 +15,16 @@ use PHPUnit\Util\Filter;
  * @package Cobalt\DataModel\Types
  */
 class StringType extends Generic {
+    #[Override]
+    public function getJSPropertyDetails(): array {
+        return [
+            'jsdoc' => 'string',
+            'error' => json_encode('Expected a string', JSON_THROW_ON_ERROR),
+            'validation' => 'typeof __VALUE__ === "string"',
+            'hydration' => '__VALUE__',
+        ];
+    }
+
     #[Override]
     public function filter(mixed $toValidate, mixed $raw): mixed {
         if($toValidate === null && $this->isNullable($toValidate)) return null;
@@ -45,6 +56,11 @@ class StringType extends Generic {
     #[Override]
     public function serialize(int $mode = self::SERIALIZE_MODE_ALL_FIELDS) {
         return $this->value ?? null;
+    }
+
+    static public function fromString(string $data):self {
+        $str = new self();
+        return $str->setValue($data);
     }
 
     public function toUrlFragment():string {

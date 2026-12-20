@@ -24,7 +24,7 @@ $_SERVER[COMMAND_KEY] = [];
 foreach($argv as $index => $arg) {
     // Detects long flags (--read=path/to/file.php) and splits them into an array
     // like so ['read' => 'path/to/file.php']
-    if(substr($arg,0,2) === "--") {        
+    if(substr($arg,0,2) === "--") {
         // Create a list of parsed flags
         $split = explode("=", $arg);
         $_SERVER[FLAGS_KEY][substr($split[0], 2)] = $split[1];
@@ -59,7 +59,7 @@ if(key_exists('app', $_SERVER[FLAGS_KEY])) {
 }
 
 define("COBALT_COMMAND_SUCCESS", 0);
-define("COBALT_COMMANT_UNKNOWN_ERR", -1);
+define("COBALT_COMMAND_UNKNOWN_ERR", -1);
 
 // Load our helper functions and the Cobalt environment
 require __DIR__ . "/dependencies/helper_functions.php";

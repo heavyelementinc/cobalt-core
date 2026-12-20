@@ -57,12 +57,14 @@ class Help extends CommandInterface {
         
         /** @var CommandItem $commandItem */
         foreach($validCommands as $commandMethod => $commandItem) {
+            if(!$commandMethod) continue;
             $this->list_command($commandItem, $validCommands->getMaxCommandCharLenth());
         }
         return COBALT_COMMAND_SUCCESS;
     }
     
     private function list_command(CommandItem $item, $tab_padding = 0) {
+        if(!$item->getName()) return;
         $item->renderCommandDetails($tab_padding);
     }
 

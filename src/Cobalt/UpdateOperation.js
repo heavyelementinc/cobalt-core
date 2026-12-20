@@ -216,10 +216,14 @@ class UpdateOperation {
         } else el.parentNode.removeChild(el)
     }
 
-    fn_message(el, value, instructions) {
+    fn_validationissue(el, value, instructions) {
         const messageElement = appendElementInformation(el, value, instructions);
         el.dispatchEvent(new CustomEvent("validationissue", {bubbles: true}));
         el.addEventListener("focusin", e => messageElement.dispatchEvent(new Event("click", e)), {once: true});
+    }
+
+    fn_message(el, value, instructions) {
+        this.fn_validationissue(el, value, instructions);
     }
 
     fn_img(el, value, instructions){

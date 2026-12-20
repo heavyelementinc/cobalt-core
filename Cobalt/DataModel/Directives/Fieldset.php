@@ -8,7 +8,11 @@ use Override;
 
 #[Attribute()]
 class Fieldset extends AbstractStringDirective {
-    function __construct(string $label, bool $isMethod = false) {
-        return parent::__construct($label, $isMethod);
+    function __construct(
+            string $id,
+            readonly public string $label,
+            bool $isMethod = false
+    ) {
+        return parent::__construct($id, $isMethod);
     }
 }

@@ -12,6 +12,9 @@ class GhostConfig extends Config {
     const MODE_ADMIN = 1;
     private int $mode = self::MODE_CONTENT;
 
+
+
+
     public function fields(): array {
         return [
             // '__auth_mode' => [
@@ -72,5 +75,22 @@ class GhostConfig extends Config {
             default:
                 return null;
         }
+    }
+
+    
+    static function validateWebhookRequest(#[SensitiveParameter] string $secret, ?string $hash = null, ?string $body = null):bool {
+        $body = $body ?? $_REQUEST['input'];
+        $hash = $hash ?? getHeader('x-ghost-signature');
+        $parsedSignature = [];
+        $split = explode(',', $hash);
+        foreach($split as $str) {
+            [$key, $value] = explode('=', trim($str));
+            $parsedSignature[trim($key)] = $value;
+        }
+
+        $foreignHash = $parsedSignature['sha256'];
+        $calculatedHash = hash_hmac('sha256', $body.$parsedSignature['t'], $secret, false);
+
+        return hash_equals($foreignHash, $calculatedHash);
     }
 }

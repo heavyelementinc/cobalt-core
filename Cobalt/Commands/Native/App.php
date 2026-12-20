@@ -109,7 +109,7 @@ class App extends CommandInterface {
         }
         if(!$count) {
             say('You must specify at least one of the following flags: --all, --js, --css, --views');
-            return COBALT_COMMANT_UNKNOWN_ERR;
+            return COBALT_COMMAND_UNKNOWN_ERR;
         }
         return COBALT_COMMAND_SUCCESS;
     }
