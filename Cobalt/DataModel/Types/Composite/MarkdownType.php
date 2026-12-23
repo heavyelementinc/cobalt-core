@@ -22,7 +22,7 @@ class MarkdownType extends StringType {
     #[Override]
     function toClientJson(?int $mode = null) {
         if($mode & self::SERIALIZE_MODE_VALUE_DISPLAY) {
-            if(!isset($this->value) || $this->value !== "") return "";
+            if(!isset($this->value) || $this->value == "") return "";
             return $this->md(false);
         }
         // return parent::toClientJson($mode);
