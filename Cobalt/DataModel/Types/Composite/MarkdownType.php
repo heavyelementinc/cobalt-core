@@ -6,6 +6,7 @@ use Cobalt\DataModel\Attributes\JSPrototype;
 use Cobalt\DataModel\Types\StringType;
 use Override;
 use ParsedownExtra;
+use Throwable;
 
 #[JSPrototype("string")]
 class MarkdownType extends StringType {
@@ -22,8 +23,12 @@ class MarkdownType extends StringType {
     #[Override]
     function toClientJson(?int $mode = null) {
         if($mode & self::SERIALIZE_MODE_VALUE_DISPLAY) {
-            if(!isset($this->value) || $this->value == "") return "";
-            return $this->md(false);
+            // if(!isset($this->value) || $this->value == "") return "";
+            try {
+                return $this->md(false);
+            } catch(Throwable $e) {
+                return "";
+            }
         }
         // return parent::toClientJson($mode);
         return $this->getValue();
