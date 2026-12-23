@@ -40,6 +40,30 @@ class GhostAdmin extends Ghost {
         return "Ghost Admin";
     }
 
+    public function updateJWTkey():string {
+        $response = $this->fetch(
+            method: 'GET',
+            action: $this->get_host() . '/members/.well-known/jwks.json',
+            authenticate: false
+        );
+        $jwks = $response['response'];
+        if(!is_array($jwks) || !isset($jwks['keys']) || !is_array($jwks['keys']) || $jwks['keys'] === []) {
+            throw new \RuntimeException('Ghost returned an invalid member signing key set');
+        }
+
+        $jwksJson = json_encode($jwks, JSON_THROW_ON_ERROR);
+        $expiresAt = new UTCDateTime(new DateTime('+12 hour'));
+        $this->updateOne(
+            ['__token_name' => $this->get_unique_token()],
+            ['$set' => [
+                'jwks_member_key' => $jwksJson,
+                'jwks_member_expires' => $expiresAt,
+            ]]
+        );
+
+        return $jwksJson;
+    }
+
     public const MEMBER_STATUS__ACTIVE = "active";
     public const MEMBER_INTERVAL__YEAR = "year";
     public const MEMBER_INTERVAL__MONTH = "month";

@@ -143,11 +143,88 @@ class GhostAPIMembers extends GhostAdmin {
             return null;
         }
         [$headerB64, $payloadB64, $sigB64] = $segments;
-        $header = json_decode(self::base64UrlDecode($headerB64), true);
-        $payload = json_decode(self::base64UrlDecode($payloadB64), true);
+        $headerJson = self::base64UrlDecode($headerB64);
+        $payloadJson = self::base64UrlDecode($payloadB64);
         $signature = self::base64UrlDecode($sigB64);
-        
+
+        if($headerJson === '' || $payloadJson === '' || $signature === '') return null;
+        $header = json_decode($headerJson, true);
+        $payload = json_decode($payloadJson, true);
+        if(!is_array($header) || !is_array($payload)) return null;
+        if(($header['alg'] ?? null) !== 'RS512' || !is_string($header['kid'] ?? null) || $header['kid'] === '') return null;
+        if(!isset($payload['sub']) || !is_string($payload['sub']) || $payload['sub'] === '') return null;
+        if(!isset($payload['exp']) || !is_numeric($payload['exp']) || (int)$payload['exp'] <= time()) return null;
+        if(isset($payload['nbf']) && (!is_numeric($payload['nbf']) || (int)$payload['nbf'] > time())) return null;
+        if(($payload['scope'] ?? null) !== 'members:identity') return null;
+
+        $ghost = new self();
+        $issuer = $ghost->get_host() . '/members/api';
+        $audiences = $payload['aud'] ?? null;
+        if(!is_array($audiences)) $audiences = [$audiences];
+        if(($payload['iss'] ?? null) !== $issuer || !in_array($issuer, $audiences, true)) return null;
+
+        $keySetField = $ghost->config->jwks_member_key;
+        if(is_object($keySetField) && method_exists($keySetField, 'getValue')) $keySetField = $keySetField->raw;
+        $jwksJson = is_string($keySetField) ? $keySetField : null;
+
+        $keyExpiry = $ghost->config->jwks_member_expires;
+        if(is_object($keyExpiry) && method_exists($keyExpiry, 'getValue')) $keyExpiry = $keyExpiry->getValue();
+        if($keyExpiry instanceof UTCDateTime) $keyExpiry = $keyExpiry->toDateTime();
+        if(!is_string($jwksJson) || $jwksJson === '' || !($keyExpiry instanceof DateTime) || $keyExpiry <= new DateTime()) {
+            $jwksJson = $ghost->updateJWTkey();
+        }
+
+        $jwks = json_decode($jwksJson, true);
+        if(!is_array($jwks) || !isset($jwks['keys']) || !is_array($jwks['keys'])) return null;
+
+        $jwk = null;
+        foreach($jwks['keys'] as $candidate) {
+            if(!is_array($candidate) || ($candidate['kid'] ?? null) !== $header['kid']) continue;
+            $jwk = $candidate;
+            break;
+        }
+        if($jwk === null) return null;
+
+        $publicKey = self::jwkToPem($jwk);
+        if($publicKey === null) return null;
+        if(openssl_verify("$headerB64.$payloadB64", $signature, $publicKey, OPENSSL_ALGO_SHA512) !== 1) return null;
+
         return ['payload' => $payload, 'header' => $header, 'signature' => $signature];
+    }
+
+    private static function jwkToPem(array $jwk):?string {
+        if(($jwk['kty'] ?? null) !== 'RSA' || !is_string($jwk['n'] ?? null) || !is_string($jwk['e'] ?? null)) return null;
+        $modulus = self::base64UrlDecode($jwk['n']);
+        $exponent = self::base64UrlDecode($jwk['e']);
+        if($modulus === '' || $exponent === '') return null;
+
+        $rsaPublicKey = self::derSequence(self::derInteger($modulus) . self::derInteger($exponent));
+        $algorithmIdentifier = "\x30\x0d\x06\x09\x2a\x86\x48\x86\xf7\x0d\x01\x01\x01\x05\x00";
+        $subjectPublicKey = "\x03" . self::derLength(strlen($rsaPublicKey) + 1) . "\x00" . $rsaPublicKey;
+        $subjectPublicKeyInfo = self::derSequence($algorithmIdentifier . $subjectPublicKey);
+
+        return "-----BEGIN PUBLIC KEY-----\n" . chunk_split(base64_encode($subjectPublicKeyInfo), 64, "\n") . "-----END PUBLIC KEY-----\n";
+    }
+
+    private static function derSequence(string $value):string {
+        return "\x30" . self::derLength(strlen($value)) . $value;
+    }
+
+    private static function derInteger(string $value):string {
+        $value = ltrim($value, "\x00");
+        if($value === '') $value = "\x00";
+        if((ord($value[0]) & 0x80) !== 0) $value = "\x00" . $value;
+        return "\x02" . self::derLength(strlen($value)) . $value;
+    }
+
+    private static function derLength(int $length):string {
+        if($length < 0x80) return chr($length);
+        $encodedLength = '';
+        while($length > 0) {
+            $encodedLength = chr($length & 0xff) . $encodedLength;
+            $length >>= 8;
+        }
+        return chr(0x80 | strlen($encodedLength)) . $encodedLength;
     }
 
     static function base64UrlDecode(string $input): string {

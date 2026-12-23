@@ -20,7 +20,7 @@ use Cobalt\DataModel\Types\DocumentType;
     $containers = "";
     
     foreach($fieldsets as $group => $fieldData) {
-        $grp = $fieldData->getValue();
+        $grp = preg_replace("/[^a-zA-Z]/", "", $fieldData->getValue());
         $navItems .= <<<HTML
         <a href="#{$grp}">{$fieldData->label}</a>
         HTML;

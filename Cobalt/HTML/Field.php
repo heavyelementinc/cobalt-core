@@ -121,7 +121,7 @@ class Field implements Stringable {
 
         $element = $this->document->createElement($this->tag);
         $element->classList->add("cobalt-input--input");
-        $element->setAttribute("name", $this->generic->name);
+        $element->setAttribute("name", $this->generic->getFieldDotNotation());
 
         $container->appendChild($element);
 

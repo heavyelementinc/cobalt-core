@@ -76,7 +76,7 @@ class DateType extends Generic {
     }
 
     public function toDateTime():DateTime {
-        if(!$this->value) $this->value = new DateTime();
+        if(!isset($this->value)) $this->value = new DateTime();
         return $this->value;
     }
 

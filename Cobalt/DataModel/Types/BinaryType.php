@@ -45,7 +45,17 @@ class BinaryType extends Generic {
     }
 
     function field(?string $tag = null, ?string $type = null, array $misc = []):Field {
-        return parent::field($tag ?? "input-binary", $type ?? "number", $misc);
+        $field = parent::field($tag ?? "input-binary", $type ?? "number", ['include_value' => false, ...$misc]);
+        $field->element->appendChild($field->datalist);
+        $none = $field->datalist->querySelector("[value=\"0\"]");
+        if($none) $none->remove();
+        $value = (int)$this->getValue();
+        foreach($this->getValid() as $key => $name) {
+            if(($value & $key) === 0) continue;
+            $option = $field->datalist->querySelector("[value=\"$key\"]");
+            $option->setAttribute("selected","selected");
+        }
+        return $field;
     }
 
     function translateSetFlags(array $flagNames, mixed $value):array {

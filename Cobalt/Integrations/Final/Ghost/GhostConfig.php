@@ -3,6 +3,7 @@
 namespace Cobalt\Integrations\Final\Ghost;
 
 use Cobalt\Integrations\Config;
+use Cobalt\Model\Types\DateType;
 use Cobalt\SchemaPrototypes\Basic\StringResult;
 use Drivers\Database;
 use TypeError;
@@ -12,9 +13,6 @@ class GhostConfig extends Config {
     const MODE_ADMIN = 1;
     private int $mode = self::MODE_CONTENT;
 
-
-
-
     public function fields(): array {
         return [
             // '__auth_mode' => [
@@ -23,7 +21,9 @@ class GhostConfig extends Config {
             // ],
             'content_api_key' => new StringResult,
             'admin_api_key' => new StringResult,
-            'api_url' => new StringResult
+            'api_url' => new StringResult,
+            'jwks_member_key' => new StringResult,
+            'jwks_member_expires' => new DateType,
         ];
     }
 
@@ -78,7 +78,7 @@ class GhostConfig extends Config {
     }
 
     
-    static function validateWebhookRequest(#[SensitiveParameter] string $secret, ?string $hash = null, ?string $body = null):bool {
+    static function validateWebhookRequest(#[\SensitiveParameter] string $secret, ?string $hash = null, ?string $body = null):bool {
         $body = $body ?? $_REQUEST['input'];
         $hash = $hash ?? getHeader('x-ghost-signature');
         $parsedSignature = [];
